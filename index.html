@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AR CHATS LIVE</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/zegocloud-uikit-prebuilt@1.8.0/index.js"></script>
+
+    <style>
+        /* Hide Blogger Default Elements */
+        #header-wrapper, .sidebar-wrapper, .footer-wrapper, .post-footer, .comments, .navbar, .header-outer { display: none !important; }
+        
+        :root { --primary-color: #00A878; --background-color: #0b0b0b; --container-bg: #181818; --text-color: #ffffff; --secondary-text: #b0b0b0; --danger: #ff3b30; }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+        body { font-family: 'Poppins', sans-serif; background-color: #000 !important; color: var(--text-color); height: 100vh; overflow: hidden; margin: 0 !important; }
+        
+        #app-container { width: 100%; max-width: 500px; height: 100vh; background-color: var(--background-color); position: relative; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; }
+        .hidden { display: none !important; }
+        
+        .view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 50; background: var(--background-color); display:flex; flex-direction:column; }
+        .center-view { padding: 30px; justify-content: center; }
+        
+        input { width: 100%; padding: 15px; margin: 10px 0; background: #222; border: 1px solid #333; color: white; border-radius: 15px; font-size: 16px; }
+        button { padding: 15px; border-radius: 15px; border: none; background: var(--primary-color); color: #000; font-weight: 600; width: 100%; cursor: pointer; }
+
+        header { padding: 15px; background: var(--container-bg); border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; z-index: 60; }
+        .user-dp { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary-color); }
+        
+        .tab-content { flex: 1; overflow-y: auto; padding: 15px; }
+        .list-item { display: flex; align-items: center; gap: 12px; padding: 15px; background: #151515; border-radius: 18px; margin-bottom: 10px; cursor: pointer; border: 1px solid #222; }
+
+        #chat-window { z-index: 100; }
+        #msg-container { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; background: #0b0b0b; }
+        .msg { max-width: 80%; padding: 12px 16px; border-radius: 20px; font-size: 14px; line-height: 1.5; }
+        .sent { align-self: flex-end; background: var(--primary-color); color: #000; border-bottom-right-radius: 4px; }
+        .received { align-self: flex-start; background: #222; color: #fff; border-bottom-left-radius: 4px; }
+        
+        .chat-footer { padding: 12px; background: #151515; display: flex; gap: 10px; align-items: center; }
+        .send-btn { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--primary-color); color: #000; border: none; }
+
+        #incoming-call-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.98); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .call-avatar { width: 130px; height: 130px; border-radius: 50%; border: 4px solid var(--primary-color); margin-bottom: 20px; }
+
+        #call-ui-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; background: #000; }
+        nav.bottom-nav { padding: 15px; background: var(--container-bg); border-top: 1px solid #222; display: flex; justify-content: space-around; font-size: 1.4rem; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="setup-view" class="view center-view">
+        <h1 style="text-align:center; color:var(--primary-color); margin-bottom:5px;">AR CHATS</h1>
+        <p style="text-align:center; color:var(--secondary-text); margin-bottom:30px;">Live Messaging & Secure Call</p>
+        <input type="text" id="setup-number" placeholder="Phone Number">
+        <input type="text" id="setup-name" placeholder="Full Name">
+        <button id="btn-login">LOGIN NOW</button>
+    </div>
+
+    <div id="main-view" class="view hidden">
+        <header>
+            <h3>Chats</h3>
+            <img id="header-dp" class="user-dp" src="">
+        </header>
+        <div id="tab-chats" class="tab-content"><div id="user-list"></div></div>
+        <nav class="bottom-nav">
+            <div style="color:var(--primary-color)"><i class="fa-solid fa-comments"></i></div>
+            <div onclick="logout()" style="color:var(--secondary-text)"><i class="fa-solid fa-right-from-bracket"></i></div>
+        </nav>
+    </div>
+
+    <div id="chat-window" class="view hidden">
+        <header>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <i class="fa-solid fa-arrow-left" onclick="closeChat()" style="padding:10px;"></i>
+                <img id="chat-user-dp" class="user-dp" style="width:35px;height:35px;">
+                <h4 id="chat-user-name">User</h4>
+            </div>
+            <div style="display:flex; gap:20px; color:var(--primary-color);">
+                <i class="fa-solid fa-phone" onclick="initiateCall('audio')"></i>
+                <i class="fa-solid fa-video" onclick="initiateCall('video')"></i>
+            </div>
+        </header>
+        <div id="msg-container"></div>
+        <div class="chat-footer">
+            <input type="text" id="chat-input" placeholder="Type a message...">
+            <button id="btn-send" class="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <div id="call-ui-container" class="hidden"></div>
+
+    <div id="incoming-call-screen" class="hidden">
+        <h2 id="inc-call-type" style="color:var(--primary-color); margin-bottom:15px;">CALLING...</h2>
+        <img id="inc-call-dp" class="call-avatar" src="">
+        <h3 id="inc-call-name">Unknown</h3>
+        <div style="display:flex; gap:50px; margin-top:50px;">
+            <div class="send-btn" style="background:var(--danger); color:white;" onclick="rejectCall()"><i class="fa-solid fa-phone-slash"></i></div>
+            <div class="send-btn" style="background:var(--primary-color); color:black;" onclick="acceptCall()"><i class="fa-solid fa-phone"></i></div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+    import { getDatabase, ref, set, get, onValue, push, serverTimestamp, remove, onDisconnect } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDc2EPDIQMBz5gO1cFVUQR2Bzs_5QjNb0U",
+        authDomain: "ar-chats-40dd4.firebaseapp.com",
+        databaseURL: "https://ar-chats-40dd4-default-rtdb.firebaseio.com",
+        projectId: "ar-chats-40dd4",
+        storageBucket: "ar-chats-40dd4.firebasestorage.app",
+        messagingSenderId: "1044751104502",
+        appId: "1:1044751104502:web:a7195174d6c8b7f4da6fd7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    let currentProfile = null;
+    let activeChatId = null;
+    let currentCallData = null;
+    let lastMsgCount = {}; // ট্র্যাক করার জন্য মেসেজ সংখ্যা
+
+    const ZEGO_APP_ID = 202096305;
+    const ZEGO_APP_SIGN = "99322cae79844f44f9488521f210176a825925470b187c1e2cbe8e26e57bbd5f";
+
+    // Notification Sound
+    const notiSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2354/2354-preview.mp3');
+
+    // Auto Login Check
+    window.addEventListener('load', () => {
+        const saved = localStorage.getItem('ar_chat_user');
+        if (saved) {
+            currentProfile = JSON.parse(saved);
+            showMain();
+        }
+        // Request Permission
+        if (Notification.permission !== "granted") {
+            Notification.requestPermission();
+        }
+    });
+
+    function showMain() {
+        document.getElementById('setup-view').classList.add('hidden');
+        document.getElementById('main-view').classList.remove('hidden');
+        document.getElementById('header-dp').src = currentProfile.dpUrl;
+        setupStatus();
+        loadUsers();
+        listenCalls();
+    }
+
+    function setupStatus() {
+        const statusRef = ref(db, 'status/' + currentProfile.arId);
+        const connectedRef = ref(db, '.info/connected');
+        onValue(connectedRef, (snap) => {
+            if (snap.val() === false) return;
+            onDisconnect(statusRef).set({ state: 'offline' }).then(() => {
+                set(statusRef, { state: 'online' });
+            });
+        });
+    }
+
+    document.getElementById('btn-login').onclick = async () => {
+        const phone = document.getElementById('setup-number').value.trim();
+        const name = document.getElementById('setup-name').value.trim();
+        if(!phone) return alert("Enter Phone Number");
+
+        const snap = await get(ref(db, 'users'));
+        let user = null;
+        snap.forEach(c => { if(c.val().phone === phone) user = c.val(); });
+
+        if(!user){
+            if(!name) return alert("Enter Name");
+            const id = "ar-" + Math.floor(1000 + Math.random()*9000);
+            user = { name, phone, arId: id, dpUrl: `https://ui-avatars.com/api/?name=${name}&background=00A878&color=fff` };
+            await set(ref(db, `users/${id}`), user);
+        }
+        currentProfile = user;
+        localStorage.setItem('ar_chat_user', JSON.stringify(user));
+        
+        if (Notification.permission !== "granted") {
+            Notification.requestPermission();
+        }
+        showMain();
+    };
+
+    function loadUsers() {
+        onValue(ref(db, 'users'), (snap) => {
+            const list = document.getElementById('user-list');
+            list.innerHTML = "";
+            snap.forEach(c => {
+                const u = c.val();
+                if(u.arId !== currentProfile.arId) {
+                    const div = document.createElement('div');
+                    div.className = 'list-item';
+                    list.appendChild(div);
+                    onValue(ref(db, 'status/' + u.arId), (s) => {
+                        const isOnline = s.val()?.state === 'online';
+                        div.innerHTML = `<img src="${u.dpUrl}" class="user-dp">
+                        <div><b>${u.name}</b><br><span style="color:${isOnline?'#00ff00':'#888'}; font-size:12px;">● ${isOnline?'Online':'Offline'}</span></div>`;
+                    });
+                    div.onclick = () => {
+                        activeChatId = u.arId;
+                        document.getElementById('chat-window').classList.remove('hidden');
+                        document.getElementById('chat-user-name').innerText = u.name;
+                        document.getElementById('chat-user-dp').src = u.dpUrl;
+                        listenMsgs();
+                    };
+                }
+            });
+        });
+    }
+
+    window.closeChat = () => { document.getElementById('chat-window').classList.add('hidden'); activeChatId = null; };
+
+    function listenMsgs() {
+        if(!activeChatId) return;
+        const chatId = [currentProfile.arId, activeChatId].sort().join('_');
+        const msgRef = ref(db, 'messages/' + chatId);
+        
+        onValue(msgRef, (snap) => {
+            const cont = document.getElementById('msg-container');
+            cont.innerHTML = "";
+            let messages = [];
+            snap.forEach(c => {
+                messages.push(c.val());
+                const m = c.val();
+                cont.innerHTML += `<div class="msg ${m.sender===currentProfile.arId?'sent':'received'}">${m.text}</div>`;
+            });
+
+            // Notification Logic
+            if (messages.length > (lastMsgCount[chatId] || 0)) {
+                const lastMsg = messages[messages.length - 1];
+                if (lastMsg && lastMsg.sender !== currentProfile.arId) {
+                    triggerNotification(lastMsg.text);
+                }
+            }
+            lastMsgCount[chatId] = messages.length;
+            cont.scrollTop = cont.scrollHeight;
+        });
+    }
+
+    function triggerNotification(text) {
+        // সাউন্ড বাজানো
+        notiSound.play().catch(e => console.log("Sound error:", e));
+
+        // পপ-আপ নোটিফিকেশন (যদি স্ক্রিন হাইড থাকে)
+        if (document.visibilityState !== "visible") {
+            if (Notification.permission === "granted") {
+                new Notification("AR CHATS", {
+                    body: text,
+                    icon: "https://cdn-icons-png.flaticon.com/512/733/733585.png"
+                });
+            }
+        }
+    }
+
+    document.getElementById('btn-send').onclick = () => {
+        const text = document.getElementById('chat-input').value.trim();
+        if(!text || !activeChatId) return;
+        const chatId = [currentProfile.arId, activeChatId].sort().join('_');
+        push(ref(db, 'messages/' + chatId), { sender: currentProfile.arId, text });
+        document.getElementById('chat-input').value = "";
+    };
+
+    // CALLING LOGIC
+    window.initiateCall = (type) => {
+        const rID = [currentProfile.arId, activeChatId].sort().join('_');
+        set(ref(db, 'calls/' + activeChatId), {
+            callerName: currentProfile.name, callerId: currentProfile.arId,
+            callerDp: currentProfile.dpUrl, type: type, roomID: rID, status: 'ringing'
+        });
+        startZego(rID, type);
+    };
+
+    function listenCalls() {
+        onValue(ref(db, 'calls/' + currentProfile.arId), (snap) => {
+            const d = snap.val();
+            if (d && d.status === 'ringing') {
+                currentCallData = d;
+                document.getElementById('incoming-call-screen').classList.remove('hidden');
+                document.getElementById('inc-call-name').innerText = d.callerName;
+                document.getElementById('inc-call-dp').src = d.callerDp;
+                notiSound.play(); // কলের সময়ও সাউন্ড হবে
+            } else {
+                document.getElementById('incoming-call-screen').classList.add('hidden');
+            }
+        });
+    }
+
+    window.acceptCall = () => {
+        if(!currentCallData) return;
+        startZego(currentCallData.roomID, currentCallData.type);
+        remove(ref(db, 'calls/' + currentProfile.arId));
+    };
+
+    window.rejectCall = () => remove(ref(db, 'calls/' + currentProfile.arId));
+
+    async function startZego(roomID, type) {
+        const root = document.getElementById('call-ui-container');
+        root.classList.remove('hidden');
+        const token = ZegoUIKitPrebuilt.generateKitTokenForTest(ZEGO_APP_ID, ZEGO_APP_SIGN, String(roomID), String(currentProfile.arId), String(currentProfile.name));
+        const zp = ZegoUIKitPrebuilt.create(token);
+        zp.joinRoom({
+            container: root,
+            scenario: { mode: ZegoUIKitPrebuilt.OneONoneCall },
+            turnOnMicrophoneWhenJoining: true,
+            turnOnCameraWhenJoining: type === 'video',
+            showPreJoinView: false,
+            videoResolutionList: [ZegoUIKitPrebuilt.VideoResolution_360P],
+            onLeaveRoom: () => location.reload()
+        });
+    }
+
+    window.logout = () => { localStorage.clear(); location.reload(); };
+</script>
+</body>
+</html>
